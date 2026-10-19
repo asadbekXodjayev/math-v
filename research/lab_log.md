@@ -307,3 +307,20 @@ On approval: mark SESOI = 2.00 pp as frozen in `decisions.md` Part C, then run.
   - `src/mathgen/stats/contrasts.py`: C1–C12 plus the §6 exploratory contrasts.
   - `scripts/analyze.py`: writes `contrasts.json`, `results/contrasts.csv` and `analysis_tables.md`.
   - Operational choices are logged as I-012. One of them, C12's template matching, was chosen while REF's pooled P4 block numbers were known. The pooled version is reported too (`E-C12-pooled`).
+- **Code review (high) of the analysis code:** 10 findings, all fixed test-first (e17f600), then tagged **`analysis-v1`**. The main ones:
+  - The eval items are *crossed* with seeds, so the nested bootstrap (§7.1 read literally) understates item variance up to k-fold, and its CIs make equivalence too easy. It is now a crossed bootstrap (**DV-004, flagged for the user**). The nested CI and a crossed-bootstrap p beside the registered CMH are reported, with the verdicts they would give.
+  - The PARTIAL note stated Holm backwards. Adjusted p values while tests are pending are upper bounds.
+  - C12 now uses its own bootstrap p (it has a test, §7.2, but is outside the Holm family).
+  - p values are bounded away from 0, and a TOST p is reported.
+  - C2 is flagged when an effect goes against H1b.
+  - learned − rope on OOD (exploratory) was missing and is added.
+  - A run being re-evaluated now counts as pending.
+- **First real output** (only REF's P4 runs exist): `analysis_tables.md` and `error_tables.md` in the worktree (generated, not committed until the grid is done).
+  - **C12 = −56.2 pp** (95% CI [−58.9, −53.4]; per seed −59.4 to −53.1), p ≈ 2·10⁻⁴ → **effect, supporting H4a′**: REF's accuracy on held-out value blocks inside the trained range is far below its accuracy on unseen instances. Same verdict under both sensitivity variants. Pooled (exploratory): −52.6 pp.
+  - Disclosure: the review computed C12 before rule I-012 (10) was settled. Under any reading of criterion (b), the outcome is the same.
+  - Error mix (REF, 5 seeds):
+    - test-ID-unseen errors are all scratchpad errors (8.0%; a wrong value in the hints, copied faithfully);
+    - block: 43.9% scratchpad, 16.6% other wrong;
+    - OOD-longer: 70.6% scratchpad, 7.3% format, 6.8% unparseable.
+  - mat_mul (test-ID-unseen): row 1 (in the hints) 99.1% vs row 2 (not written out) 98.2% element accuracy.
+- Not done tonight: figures (`scripts/figures.py`). matplotlib is not in the training venv, and installing it would change every run's recorded `pip freeze` mid-grid.
