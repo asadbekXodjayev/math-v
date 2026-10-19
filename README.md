@@ -171,11 +171,16 @@ Bugs found during the pilots were fixed test-first, and none affected a reported
 
 ## 5. What happens next
 
-1. **G3 review:** approve the core grid (36 runs, ≈ 17.9 GPU-hours, measured) and freeze SESOI = 2.00 pp. The open decisions are listed in `PILOT_REPORT.md` §10.
-2. **P1:** rerun the legacy reproduction from a separate terminal (≈ 2 h; it cannot resume).
-3. **Core grid**, in the pre-registered order so the central contrasts finish first:
-   C-tok → C-dec → C-arch → C-af → C-data → C-dtok (≈ 20 h in total on AC power). A core-grid orchestrator still needs to be written; `scripts/pilots.py` covers P1–P4 only.
-4. **Analysis and technical report:** confirmatory contrasts C1–C12 with per-seed values and hierarchical-bootstrap CIs, plus the exploratory analyses listed in the design.
+1. **G3: approved on 2026-10-19.** Approved: the core grid (36 runs, ≈ 17.9 GPU-hours, measured), C-dtok kept, SESOI frozen at 2.00 pp, and 3 seeds per arm. See `research/decisions.md` (G3 section).
+2. **P1:** the legacy reproduction was rerun from a console detached from the agent session (≈ 2 h; it cannot resume).
+3. **Core grid:** `scripts/core_grid.py` runs in the pre-registered order, so the central contrasts finish first:
+   C-tok → C-dec → C-arch → C-af → C-data → C-dtok (≈ 20 h in total on AC power, over several nights).
+4. **Analysis (M9):** frozen as tag `analysis-v1` before any arm's core run finished.
+   - `scripts/analyze.py`: confirmatory contrasts C1–C12 with per-seed values, crossed hierarchical-bootstrap CIs, CMH/bootstrap tests, Holm and the §7.5 decision rule, plus the exploratory analyses.
+   - `scripts/error_analysis.py`: the error taxonomy.
+   - `scripts/figures.py`: the figures.
+   - Operational choices and the one deviation (DV-004, crossed instead of nested bootstrap) are in `research/decisions.md`.
+5. **G4:** review of the results, then the technical report.
 
 ---
 
@@ -198,7 +203,9 @@ src/mathgen/             the study code
   eval/                  oracle (independent of the generator), greedy decoding, metrics
   compat.py              Windows import workaround and deterministic-cuBLAS setup
 src/*.py                 legacy MathGen code (model, tokenizer, dataset, verifier, server)
-scripts/                 build_data, fit_tokenizers, train, eval, pilots, pilot_report, baseline_a
+  stats/                 M9 inference (bootstrap, CMH, Holm, decision rule) and the C1–C12 contrasts
+scripts/                 build_data, fit_tokenizers, train, eval, pilots, pilot_report, baseline_a,
+                         core_grid (the 36 core runs), analyze, error_analysis, figures
 tests/                   pytest suite (316 passed, 10 skipped on 2026-10-19)
 research/                audit, literature review, design, pilot report, decisions, lab log
 checkpoints/             legacy run logs and tokenizers (weights are not in git, see below)
@@ -258,10 +265,32 @@ P1 runs the legacy code from a `legacy-repro` worktree:
 git worktree add .worktrees/legacy-repro legacy-repro
 ```
 
-**4. Tests**
+**4. Core grid**
 
 ```bash
-pytest -q        # 316 passed, 10 skipped (~90 s)
+python scripts/core_grid.py --dry-run --stop-by 07:00   # the plan, and where a stop time would cut it
+python scripts/core_grid.py --stop-by 07:00             # skips finished runs, resumes interrupted ones
+```
+
+The script starts no run that its G3 cost projection (+10%) says would end after `--stop-by`. A failing run is retried twice, then the grid stops instead of skipping ahead. Relaunch it at any time.
+
+**5. Analysis, error taxonomy and figures**
+
+```bash
+python scripts/analyze.py          # research/artifacts/contrasts.json + analysis_tables.md, results/contrasts.csv
+python scripts/error_analysis.py   # research/artifacts/error_tables.md
+# figures run in their own venv, so the training venv (and each run's recorded pip freeze) never changes:
+python -m venv .venv-fig && .venv-fig/Scripts/python.exe -m pip install -r requirements-figures.txt
+.venv-fig/Scripts/python.exe scripts/figures.py   # paper/figures/*.png and *.svg
+```
+
+Contrasts whose runs are not finished are listed as pending. While any are pending, the Holm-adjusted p values are upper bounds.
+
+**6. Tests**
+
+```bash
+pytest -q        # 316 passed, 10 skipped (~90 s) on 2026-10-18, before the analysis tests were added
+.venv-fig/Scripts/python.exe -m pytest -q tests/test_figures.py   # figure tests need matplotlib
 ```
 
 **Practical notes from the pilots**
