@@ -324,3 +324,10 @@ On approval: mark SESOI = 2.00 pp as frozen in `decisions.md` Part C, then run.
     - OOD-longer: 70.6% scratchpad, 7.3% format, 6.8% unparseable.
   - mat_mul (test-ID-unseen): row 1 (in the hints) 99.1% vs row 2 (not written out) 98.2% element accuracy.
 - Not done tonight: figures (`scripts/figures.py`). matplotlib is not in the training venv, and installing it would change every run's recorded `pip freeze` mid-grid.
+- **P1 completed** (attempt 3, 22:02–23:28): legacy val loss **0.1315** (original 0.1331); self-consistency **249/300 = 83.0%** (original 238/300 = 79.3%); generator control 300/300; `best.pt` is the best logged epoch. Baseline A is reproduced.
+- **Bug: Baseline A forced-prefix scoring gave 0.0% on every template.**
+  - Root cause, found statically (no second torch process while the core run trains): the forced prefix ended at `"hints": [`, but the legacy BPE learned `["` as one token, merged further with the first hint. So the forced tokens were not a prefix of the training encoding for any of the 4,861 items.
+  - Ending at the space after `"hints":` is token-exact for all 4,861 items.
+  - Fixed test-first (e9ea283). The scores of the unstamped first-run file are withheld in the generated pilot tables.
+  - Rescoring is chained: a detached waiter runs `baseline_a.py` from the worktree after the grid exits, if that is before 06:40 (`runs/logs/baseline_a_rescore.log`).
+- **Core grid started 23:28** with `bpe_num-s0`. Its record shows commit 2ebde0d, `git_dirty = false`, LR 5e-4, S = 27,500, N = 128K, deterministic mode.
