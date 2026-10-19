@@ -5,6 +5,7 @@
 
 # Environments / caches
 .venv/
+.venv-fig/
 venv/
 __pycache__/
 *.pyc
