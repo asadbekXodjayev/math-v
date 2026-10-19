@@ -133,3 +133,16 @@ def test_pathological_input_is_rejected_fast():
     for atype in ("int", "rational", "poly", "antiderivative"):
         assert not math_correct(hostile, "1", atype)
     assert time.perf_counter() - start < 0.5
+
+
+@pytest.mark.parametrize("pred, truth, atype, expected", [
+    ("[[1, 2], [30, 05]]", "[[1, 2], [30, 5]]", "matrix", True),
+    ("[05, -3]", "[5, -3]", "vector", True),
+    ("[-02, 3]", "[3, -2]", "roots", True),
+    ("[[1, 2], [3, 04]]", "[[1, 2], [3, 5]]", "matrix", False),
+])
+def test_leading_zeros_in_a_matrix_vector_or_roots_answer_never_crash_the_oracle(pred, truth, atype, expected):
+    """Core grid, char-s0 (2026-10-20): a model wrote a leading zero inside a matrix. The regex admits it (as the
+    'int' type does) but json.loads rejected it and the whole eval crashed. Integers are now read as the 'int' type
+    reads them: int('05') == 5."""
+    assert math_correct(pred, truth, atype) is expected

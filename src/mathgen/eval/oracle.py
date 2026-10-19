@@ -238,7 +238,12 @@ def _parse_int_json(s: str, shape: str):
     pattern = {"vector": rf"\[{_INT},{_INT}\]",
                "matrix": rf"\[\[{_INT},{_INT}\],\[{_INT},{_INT}\]\]",
                "roots": rf"\[{_INT},{_INT}\]"}[shape]
-    return json.loads(s) if re.fullmatch(pattern, s) else None
+    if not re.fullmatch(pattern, s):
+        return None
+    # Read the integers as the "int" type does (int("05") == 5). json.loads rejects the leading zeros _INT admits,
+    # and a model output that did so crashed the whole eval (core grid, char-s0, 2026-10-20).
+    nums = [int(x) for x in re.findall(_INT, s)]
+    return [nums[:2], nums[2:]] if shape == "matrix" else nums
 
 
 def _value(s: str, atype: str):
