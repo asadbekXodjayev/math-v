@@ -283,3 +283,27 @@ On approval: mark SESOI = 2.00 pp as frozen in `decisions.md` Part C, then run.
    `cmd /c ".venv\Scripts\python.exe -B scripts\pilots.py p1 >> runs\logs\pilots.log 2>&1"`
    Then regenerate the tables (`scripts/pilot_report.py`) and fill `PILOT_REPORT.md` §6. Check the generated line "`best.pt` … is the best logged epoch: yes".
 3. Core grid: only after an explicit G3 go. There is no core-grid orchestrator yet; `scripts/pilots.py` covers P1–P4 only, so one needs writing (test-first) for the order C-tok → C-dec → C-arch → C-af → C-data → C-dtok.
+
+---
+
+## 2026-10-19 — G3 approved; P1 attempt 3; core grid chained overnight; M9 analysis code
+
+- **22:01.** On AC power, 1.8 GB of RAM free, nothing running. The user said the laptop could work until 07:00 and then went to sleep ("work freely and auto /idea-loop").
+- **P1 attempt 3** was launched in a detached console (`Start-Process cmd … pilots.py p1 >> runs\logs\pilots.log`). It is not a Claude Code background task, so the low-memory guard does not apply. It passed the end of epoch 1, where attempts 1–2 died, and printed the U+2500 summary line. That shows the encoding fix (72caf6c) works in a real legacy run.
+- **G3 approved** (asked once, before the user left): the recommended set. Recorded in `decisions.md` (G3 section; SESOI 2.00 pp frozen; C-dtok kept; no exploratory LR run).
+- **Core-grid orchestrator** `scripts/core_grid.py` (cd957a6, test-first, 17 tests).
+  - Behaviour: the 36 runs in the pre-registered order, skipping finished runs and resuming interrupted ones. A failing run is retried twice, then the grid stops.
+  - `--stop-by HH:MM` starts no run whose G3-projected time (+10%) would end after HH:MM. `--dry-run` predicts the same.
+  - Code review (medium): 8 findings, 4 fixed test-first. Skipped:
+    - resumed runs are costed as full runs (conservative);
+    - STAGES restates GRID (the grid is frozen; a test pins the counts);
+    - a `sys.path` teardown nit (`pyproject` already puts `src/` on the path);
+    - a dataclass-vs-dict style point.
+  - Execution order within a stage (arm-major) logged as I-011.
+- **Chained:** a detached PowerShell waits for P1's console to exit, then runs `core_grid.py --stop-by 07:00 >> runs\logs\core_grid.log`. Dry-run from 22:10 with the margin: C-tok, C-dec and `learned` fit before 07:00. P1 goes first (~2 h), so tonight should finish C-tok and most of C-dec.
+- **Clean tree for the core runs.** Every run records `git_dirty` at its start (tracked files only). All further work (analysis code, this log) happens in the worktree `.worktrees/analysis` on branch `study/m9-analysis`, to be merged after the grid stops.
+- **M9 analysis code** (f94bdf8, test-first, written before any core run finished):
+  - `src/mathgen/stats/inference.py`: the hierarchical bootstrap, CMH, Holm and the §7.5 decision rule.
+  - `src/mathgen/stats/contrasts.py`: C1–C12 plus the §6 exploratory contrasts.
+  - `scripts/analyze.py`: writes `contrasts.json`, `results/contrasts.csv` and `analysis_tables.md`.
+  - Operational choices are logged as I-012. One of them, C12's template matching, was chosen while REF's pooled P4 block numbers were known. The pooled version is reported too (`E-C12-pooled`).
