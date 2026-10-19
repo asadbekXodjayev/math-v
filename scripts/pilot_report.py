@@ -144,7 +144,9 @@ def p4_section(p4: dict) -> list[str]:
     return out
 
 
-def cost_section(p0: dict, p3: dict, p4: dict | None) -> list[str]:
+def projection(p0: dict, p3: dict, p4: dict | None) -> dict:
+    """Measured speeds and, under "minutes", the projected (train, eval) minutes of one core run per arm at S.
+    The G3 table is built from it, and scripts/core_grid.py uses it to check that a run fits before its stop-by time."""
     p3_runs = {arm: [RUNS / pilots.p3_exp(arm, p3["steps"], lr) for lr in pilots.LR_GRID] for arm in pilots.SWEEP_ARMS}
     speed = {arm: statistics.fmean(s_per_step(r) for r in runs) for arm, runs in p3_runs.items()}
     for arm, sources in BORROWED.items():
@@ -165,11 +167,21 @@ def cost_section(p0: dict, p3: dict, p4: dict | None) -> list[str]:
         ref_at_S, eval_ref, eval_n = speed["ref"], p0["eval"]["wall_s"], p0["eval"]["n_items"]
         eval_src = "P0, a 1K-step model; P4 replaces it"
     scale = ref_at_S / speed["ref"]   # one condition for every arm: REF's speed at S over its P3 speed
+    minutes = {arm: ((S * speed[arm] * scale + overhead_s) / 60, eval_ref * speed[arm] / speed["ref"] / 60)
+               for arm in speed}
+    return {"speed": speed, "overhead_s": overhead_s, "deterministic": deterministic, "S": S,
+            "ref_at_S": ref_at_S if p4_runs else None, "eval_ref": eval_ref, "eval_n": eval_n,
+            "eval_src": eval_src, "scale": scale, "minutes": minutes}
 
-    out = [f"## Measured throughput ({'deterministic mode, ' if deterministic else ''}P3 runs, mean of 3 LRs)", "",
+
+def cost_section(p0: dict, p3: dict, p4: dict | None) -> list[str]:
+    pr = projection(p0, p3, p4)
+    speed, overhead_s, S, scale = pr["speed"], pr["overhead_s"], pr["S"], pr["scale"]
+    eval_ref, eval_n, eval_src, ref_at_S = pr["eval_ref"], pr["eval_n"], pr["eval_src"], pr["ref_at_S"]
+    out = [f"## Measured throughput ({'deterministic mode, ' if pr['deterministic'] else ''}P3 runs, mean of 3 LRs)", "",
            "| arm | s/step |", "|---|---:|"]
     out += [f"| {arm} | {speed[arm]:.4f} |" for arm in pilots.SWEEP_ARMS]
-    if p4_runs:
+    if ref_at_S is not None:
         out += [f"| ref, P4 runs at S = {S:,} | {ref_at_S:.4f} |"]
     out += ["", f"- Every arm's s/step is scaled by {scale:.3f} (REF at S over REF in P3) for the projection.",
             f"- Per-run overhead outside the step loop (data encoding, provenance, final save): {overhead_s:.0f} s, "
@@ -184,8 +196,7 @@ def cost_section(p0: dict, p3: dict, p4: dict | None) -> list[str]:
     total_runs = total_h = 0.0
     for stage, arms in GRID:
         for arm, n in arms:
-            train_min = (S * speed[arm] * scale + overhead_s) / 60
-            eval_min = eval_ref * speed[arm] / speed["ref"] / 60
+            train_min, eval_min = pr["minutes"][arm]
             hours = n * (train_min + eval_min) / 60
             total_runs, total_h = total_runs + n, total_h + hours
             note = " (borrowed speed)" if arm in BORROWED else ""
