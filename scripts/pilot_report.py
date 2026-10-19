@@ -96,6 +96,11 @@ def p1_section(p1: dict, base: dict | None) -> list[str]:
         is_best = math.isclose(base["val_loss"], min(e["val_loss"] for e in log), rel_tol=1e-9)
         out[-1:-1] = [f"- `best.pt` (val loss {base['val_loss']:.4f}) is the best logged epoch: "
                       f"{'yes' if is_best else '**NO**: the scores below are not the final model'}."]
+        if "forced_prefix" not in base:   # scored before the token-boundary fix (tests/test_baseline_a.py)
+            out += ["Forced-prefix scores **withheld**: this file was scored with the old forced prefix, which is not "
+                    "a token prefix of the legacy training encoding (0.0% on every item). To rescore, run "
+                    "`scripts/baseline_a.py --run runs/p1-legacy-repro-s0`.", ""]
+            return out
         out += ["Forced-prefix scoring of `best.pt` on data v1 (`scripts/baseline_a.py`). These numbers are "
                 "not comparable to the study's arms: the legacy pipeline saw most ID instances in training, "
                 "under a different task and data distribution.", "",

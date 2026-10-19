@@ -157,7 +157,7 @@ def p1_artifacts(mod, stopped=(), best_pt_is_best=True) -> None:
         "self_consistency": {"generator": {"correct": 300, "total": 300}, "model": {"correct": 231, "total": 300}},
         "original_final_run": {"val_loss": 0.1331, "self_consistency": "238/300 = 79.3%"}})
     write_json(mod.ART / "baseline_a_p1-legacy-repro-s0.json", {
-        "val_loss": 0.05 if best_pt_is_best else 0.5 / 9,
+        "val_loss": 0.05 if best_pt_is_best else 0.5 / 9, "forced_prefix": "token-exact (ends after '\"hints\": ')",
         "splits": {"test_id_unseen": {"n": 2672, "acc": 0.25}, "ood_longer": {"n": 2189, "acc": 0.0}}})
 
 
@@ -215,3 +215,16 @@ def test_p4_table_gives_every_split_its_seed_mean_and_sd(report):
     write_json(report.ART / "p4_seed_variance.json", art)
     assert row(report, "| mean |") == "| mean | 50.0% | 92.0% | 40.0% |"
     assert row(report, "| SD (pp) |") == "| SD (pp) | 0.00 | 1.58 | 0.00 |"
+
+
+def test_forced_prefix_scores_from_the_pre_fix_prefix_are_withheld(report):
+    """P1, 2026-10-19: the first scoring used a forced prefix that is not a token prefix of the legacy training
+    encoding and gave 0.0% everywhere. Its file has no 'forced_prefix' stamp; its scores must not be shown."""
+    pilot_artifacts(report)
+    p1_artifacts(report)
+    art = json.loads((report.ART / "baseline_a_p1-legacy-repro-s0.json").read_text(encoding="utf-8"))
+    del art["forced_prefix"]
+    write_json(report.ART / "baseline_a_p1-legacy-repro-s0.json", art)
+    text = "\n".join(rows(report))
+    assert "| test_id_unseen | 2,672 |" not in text and "withheld" in text and "rescore" in text
+    assert "is the best logged epoch: yes" in text   # the best.pt check does not depend on the prefix

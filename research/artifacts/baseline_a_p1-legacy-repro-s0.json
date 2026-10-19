@@ -1,0 +1,57 @@
+{
+  "run": "runs/p1-legacy-repro-s0",
+  "checkpoint": "best.pt",
+  "val_loss": 0.13148387376764778,
+  "label": "provenance only: legacy [GEN] model, forced prefix; saw most ID instances in training",
+  "splits": {
+    "test_id_unseen": {
+      "n": 2672,
+      "acc": 0.0,
+      "by_template": {
+        "algebra_linear": 0.0,
+        "arith_fractions": 0.0,
+        "arith_integer": 0.0,
+        "arith_pemdas": 0.0,
+        "deriv_polynomial": 0.0,
+        "func_evaluate": 0.0,
+        "limit_substitution": 0.0,
+        "mat_add": 0.0,
+        "mat_det": 0.0,
+        "mat_mul": 0.0,
+        "mat_scalar": 0.0,
+        "mat_transpose": 0.0,
+        "vec_angle": 0.0,
+        "vec_dot": 0.0
+      }
+    },
+    "ood_longer": {
+      "n": 2189,
+      "acc": 0.0,
+      "by_template": {
+        "algebra_linear": 0.0,
+        "algebra_quadratic": 0.0,
+        "arith_fractions": 0.0,
+        "arith_integer": 0.0,
+        "arith_pemdas": 0.0,
+        "deriv_at_point": 0.0,
+        "deriv_polynomial": 0.0,
+        "deriv_power": 0.0,
+        "func_evaluate": 0.0,
+        "integral_definite": 0.0,
+        "integral_power": 0.0,
+        "limit_factor": 0.0,
+        "limit_infinity": 0.0,
+        "limit_substitution": 0.0,
+        "linear_transform": 0.0,
+        "mat_add": 0.0,
+        "mat_det": 0.0,
+        "mat_mul": 0.0,
+        "mat_scalar": 0.0,
+        "mat_transpose": 0.0,
+        "vec_angle": 0.0,
+        "vec_dot": 0.0,
+        "vec_magnitude": 0.0
+      }
+    }
+  }
+}

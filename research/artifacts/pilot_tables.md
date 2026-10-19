@@ -20,7 +20,28 @@
 - Eval in deterministic mode (run D): 11,195 items in 58–59 s; records identical across 2 evaluations: yes; peak VRAM 593 MB. Run B: training peak VRAM 796 MB.
 - Same code + same conditions is bitwise reproducible in both modes (B=C, D=D2). A matched B exactly through step 700 and then diverged slightly; the cause was not identified. Deterministic mode selects different kernels (B != D) at ~7% lower throughput. Adopted for every study run: decisions.md I-008.
 
-## P1: pending
+## P1: legacy 34M reproduction (Baseline A, provenance only)
+
+`legacy-repro worktree: src/train.py --fresh --epochs 10 --batch-size 12 --grad-accum 4 --n-per-topic 1000 --seed 0`
+
+| epoch | train loss | val loss | wall min | OOM skips |
+|---:|---:|---:|---:|---:|
+| 1 | 1.6025 | 0.2090 | 7.6 | 0 |
+| 2 | 0.1955 | 0.1720 | 7.5 | 0 |
+| 3 | 0.1701 | 0.1598 | 7.5 | 0 |
+| 4 | 0.1587 | 0.1507 | 7.6 | 0 |
+| 5 | 0.1517 | 0.1451 | 7.5 | 0 |
+| 6 | 0.1460 | 0.1410 | 7.5 | 0 |
+| 7 | 0.1409 | 0.1363 | 7.5 | 0 |
+| 8 | 0.1364 | 0.1337 | 7.5 | 0 |
+| 9 | 0.1335 | 0.1320 | 7.5 | 0 |
+| 10 | 0.1316 | 0.1315 | 7.5 | 0 |
+
+- Training wall time 75 min (sum over the 10 logged epochs). Stopped attempts archived: none.
+- Legacy self-consistency eval (`src/eval_accuracy.py`, [GEN] task, legacy verifier): model 249/300 = 83.0%; generator control 300/300 = 100.0%. For reference, the original legacy final run (M1 audit): val loss 0.1331, self-consistency 238/300 = 79.3%.
+- `best.pt` (val loss 0.1315) is the best logged epoch: yes.
+
+Forced-prefix scores **withheld**: this file was scored with the old forced prefix, which is not a token prefix of the legacy training encoding (0.0% on every item). To rescore, run `scripts/baseline_a.py --run runs/p1-legacy-repro-s0`.
 
 ## P2: step budget
 

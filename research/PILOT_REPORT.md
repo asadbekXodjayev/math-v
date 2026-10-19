@@ -1,6 +1,6 @@
 # MathGen — Pilot Report (Milestone 6)
 
-**Status: ready for G3.** P0, P2, P3 and P4 are complete. P1 (legacy reproduction, provenance only) is not: two attempts were lost (§6). P1 is not an input to any G3 decision.
+**Status: G3 approved (2026-10-19).** P0–P4 are complete. P1 (legacy reproduction, provenance only) completed on its third attempt. Its forced-prefix scoring must be rerun after a bug fix (§6). P1 was not an input to any G3 decision.
 
 All tables are generated from the run directories and pilot artifacts by `scripts/pilot_report.py` into `research/artifacts/pilot_tables.md`. This file adds the narrative and the decisions G3 needs. Numbers quoted here come from those artifacts; where they disagree, the artifact is right.
 
@@ -71,13 +71,21 @@ REF × 5 seeds at S = 27,500, LR 5e-4, full eval. These are also REF's final run
 - *Descriptive, not a test:* REF's pooled block accuracy (39.4%) is far below its test-ID-unseen accuracy (92.0%), and train-recall is 99.7%. The pooled numbers are not matched by template; the pre-registered C12 test runs in M9.
 - Training wall time per seed: 0.48 h (0.0632 s/step). Eval: 63 s per run.
 
-## 6. P1: legacy reproduction (Baseline A) — *not complete*
+## 6. P1: legacy reproduction (Baseline A)
 
 The legacy 34M pipeline is retrained from the `legacy-repro` worktree (seeding and logging fixes only; F3 kept on purpose). It is then scored by the legacy self-consistency eval and by forced-prefix scoring on data v1. Baseline A is provenance only: the legacy pipeline saw most ID instances in training, so its numbers are not comparable to the study's arms.
 
 - Attempt 1 crashed at the end of epoch 1: the legacy epoch summary prints U+2500, which the cp1251 stdout of a redirected child cannot encode. Fixed in 72caf6c (children run with `PYTHONIOENCODING=utf-8`; stdio only).
 - Attempt 2 was stopped by the low-memory guard at step ~875 of epoch 1's 901 steps.
-- The legacy run cannot resume, so each stop loses the attempt. A full run is ~1 h 50 min of training (0.70 s/step × 9,010 steps), plus a few minutes of eval. Settings match the audited legacy run: 47,000 samples, 9,010 steps, effective batch 48.
+- The legacy run cannot resume, so each stop loses the attempt. Settings match the audited legacy run: 47,000 samples, 9,010 steps, effective batch 48.
+- **Attempt 3 completed** (2026-10-19, 22:02–23:28, in a console detached from the agent session). Training took 75 min (7.5 min per epoch). The epoch summary with U+2500 printed fine, so the encoding fix also holds in a real legacy run.
+  - **The reproduction matches the audited run:** final val loss **0.1315**, against 0.1331 originally. `best.pt` is the best logged epoch.
+  - **Legacy self-consistency** (the [GEN] task, legacy verifier): **249/300 = 83.0%**, against 238/300 = 79.3% originally. Generator control: 300/300.
+  - As the M1 audit showed, these numbers measure self-consistency on questions the model chose itself, not generalization.
+- **Forced-prefix scoring on data v1 is invalid as first run, and is withheld.**
+  - It gave 0.0% on every template of both splits. Investigation showed a tokenization-boundary bug in `scripts/baseline_a.py`. The forced prefix ended at `"hints": [`. The legacy BPE learned `["` as one token, merged further with the first hint's characters, so the forced tokens were not a prefix of any training encoding. That held for all 4,861 scored items, against 0 with the fix.
+  - Fixed test-first: the prefix now ends at the space after `"hints":`, which is token-exact for every item (`tests/test_baseline_a.py`). Output files are stamped with the prefix version, and `pilot_report.py` withholds the scores of unstamped files.
+  - **Rescoring is pending.** It needs the GPU, which the core grid is using: run `scripts/baseline_a.py --run runs/p1-legacy-repro-s0` when the grid is idle.
 
 ---
 
@@ -101,6 +109,7 @@ Each was fixed test-first. None of them affected a reported number. The P1 attem
 | 003dd9d (I-010) | The cost projection read eval time from file timestamps | Re-evaluation on relaunch inflated the G3 projection (a test reproduced 300 min of eval per run instead of 1) |
 | 58084fa | P1 treated ≥ 10 lines of the legacy train log as a finished run, but the legacy `--fresh` run appends to that log | Two stopped attempts (e.g. 6 + 5 epochs) would have skipped training and scored an unfinished model as Baseline A |
 | 72caf6c | Children inherited a cp1251 stdout when `pilots.py` was redirected to a log | P1 crashed after legacy epoch 1 (attempt 1; nothing was written) |
+| (study/m9-analysis) | The Baseline A forced prefix ended at `"hints": [`, which is not a token prefix of the legacy training encoding (the BPE learned `["` as one token) | Baseline A scored 0.0% on every item (P1 attempt 3). The scores were withheld before being reported, and rescoring is pending |
 | 47f3f17 | Follow-ups from code review: a half-written last log line crashed the P1 check; archive names could collide; P1 did not check that `best.pt` is the best logged epoch (legacy logs an epoch before saving `best.pt`) | A crash on relaunch, or Baseline A scored with an older checkpoint after a stop in a ~1 s window |
 
 ## 9. Limitations that come from the pilots
