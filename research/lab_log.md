@@ -331,3 +331,23 @@ On approval: mark SESOI = 2.00 pp as frozen in `decisions.md` Part C, then run.
   - Fixed test-first (e9ea283). The scores of the unstamped first-run file are withheld in the generated pilot tables.
   - Rescoring is chained: a detached waiter runs `baseline_a.py` from the worktree after the grid exits, if that is before 06:40 (`runs/logs/baseline_a_rescore.log`).
 - **Core grid started 23:28** with `bpe_num-s0`. Its record shows commit 2ebde0d, `git_dirty = false`, LR 5e-4, S = 27,500, N = 128K, deterministic mode.
+
+---
+
+## 2026-10-20 — C-tok: T-bpe-num complete; first confirmatory results (partial grid, before G4)
+
+- T-bpe-num runs: primary endpoint, seeds 0–2: 98.9%, 98.3%, 98.4% (~28 min each). REF on the same seeds: 93.0%, 91.4%, 92.6%.
+- `scripts/analyze.py` (stats code identical to `analysis-v1`; `git diff` empty), with 9 of 12 contrasts pending:
+  - **C1 (H1a, F-int) = −14.07 pp** (per seed −14.96, −15.93, −11.30), 95% CI [−17.0, −11.0], CMH p = 2.6e-74, Holm upper bound 2.9e-73 → **effect, opposite to prediction**: T-bpe-num beats T-digit on integer templates. It is an effect under every robustness variant.
+  - **C2 (H1b/H1b′) = −1.97 pp** (−1.03, −2.12, −2.75), 90% CI [−2.85, −1.13] → **inconclusive**: |Δ| is just below the SESOI and the CI is not inside ±SESOI. TOST p = 0.47.
+  - Exploratory, C2 per family: F-frac −5.7 pp, F-mat −1.2, F-calc 0.0 (both arms at 100%).
+  - **Negative control (expected ≈ 0): −2.86 pp**, 95% CI [−4.89, −1.13]. Per the pre-registration, a clear nonzero Δ on items whose numbers tokenize identically **points to a confound** beyond number tokenization. Flagged for G4.
+- Where the gap is (seed means, test-ID-unseen): func_evaluate 72.0 vs 95.5, limit_substitution 66.7 vs 95.0, algebra_linear 91.8 vs 98.7, mat_mul 93.5 vs 100, arith_fractions 92.7 vs 98.8. Errors: REF 610 scratchpad errors vs T-bpe-num 104 (seeds pooled). T-bpe-num is also higher on block (65.1% vs 39.9%), OOD-same (24.5 vs 18.8) and OOD-longer (3.8 vs 0.2).
+- **Sanity checks done** (no pipeline artifact found):
+  - Inspected REF's wrong items on limit_substitution and func_evaluate against gold. They are genuine arithmetic slips in the final multi-term sum of the hints (e.g. `1·3^2 + 1·3 + 9` → 23 instead of 21), copied faithfully into the answer. The scoring is right.
+  - Both arms decode and score through the same tokenizer-independent oracle. Pairing by key holds.
+  - P3 had already shown T-bpe-num ahead at 0.3·S (an observation, not a test).
+- **Not interpreted here (G4).** Open questions for the user:
+  - Is the reversal specific to this study's small operand ranges? Most in-range numbers are a single T-bpe-num token, so the arithmetic may reduce to token-level lookups; the literature's digit advantage is mostly shown for longer operands and length generalization.
+  - What drives the nonzero negative control? Candidates: vocabulary size (489 vs 873), shorter sequences, or a general training-dynamics difference.
+  - Both arms sit at the lower edge of the LR grid (limitation 2).
