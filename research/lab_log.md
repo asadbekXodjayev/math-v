@@ -351,3 +351,8 @@ On approval: mark SESOI = 2.00 pp as frozen in `decisions.md` Part C, then run.
   - Is the reversal specific to this study's small operand ranges? Most in-range numbers are a single T-bpe-num token, so the arithmetic may reduce to token-level lookups; the literature's digit advantage is mostly shown for longer operands and length generalization.
   - What drives the nonzero negative control? Candidates: vocabulary size (489 vs 873), shorter sequences, or a general training-dynamics difference.
   - Both arms sit at the lower edge of the LR grid (limitation 2).
+- **01:35, oracle crash, fixed without losing the night.**
+  - char-s0 trained cleanly, but its eval raised `JSONDecodeError` in `oracle._parse_int_json`: the model wrote a leading zero inside a matrix answer, which the shape regex admits but `json.loads` rejects. The orchestrator retries a failed run twice and then stops the grid, and the same eval would have crashed every time.
+  - Fixed test-first and committed in the main tree (49dd9d7, clean) before attempt 2 started at ~01:36:55. Attempt 2 re-evaluated the finished model with the fixed oracle: **char-s0 primary 90.0%**. Logged as I-013.
+  - No earlier score can change.
+  - **Fuzz check:** 360,000 mutated or random answers over all 9 answer types, no raise. With the pre-fix parser, the same fuzzer finds 2,013 crashes in 40,000 matrix cases. Kept as a test (8ea3b5e, analysis branch).
