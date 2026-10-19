@@ -32,10 +32,11 @@ def run(an, arm, seed, n, primary, ood_longer, recall_m=(1, 1)):
     (d / "eval").mkdir(parents=True)
     splits = {"test_id_unseen": {"acc": primary}, "ood_longer": {"acc": ood_longer}, "block": {"acc": 0.4},
               "train_recall": {"acc": 0.99}}
-    (d / "eval.json").write_text(json.dumps({"primary_endpoint": primary, "splits": splits}), encoding="utf-8")
     recs = [{"key": f"m{i}", "correct": bool(c), "template": "deriv_power", "family": "F-calc", "set": "M",
              "n_comp_steps": 1, "div_in": True, "div_out": True} for i, c in enumerate(recall_m)]
     (d / "eval" / "train_recall.jsonl").write_text("".join(json.dumps(r) + "\n" for r in recs), encoding="utf-8")
+    # eval_run writes eval.json last; an older eval.json means a re-evaluation is under way
+    (d / "eval.json").write_text(json.dumps({"primary_endpoint": primary, "splits": splits}), encoding="utf-8")
 
 
 def test_the_arm_table_averages_finished_seeds_and_applies_the_h4b_collapse_rule(an):
@@ -71,3 +72,5 @@ def test_main_writes_json_csv_and_markdown_and_marks_a_partial_analysis(an):
     assert csv[0].startswith("id,hypothesis,status,delta") and len(csv) == 13
     md = (an.ART / "analysis_tables.md").read_text(encoding="utf-8")
     assert "PARTIAL" in md and "| C1 |" in md and "pending" in md
+    assert "upper bound" in md and "get smaller later" not in md   # code review: the old note had Holm backwards
+    assert csv[0].endswith("verdict_with_bootstrap_p,verdict_with_nested_ci")

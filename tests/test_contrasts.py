@@ -1,6 +1,7 @@
 """mathgen.stats.contrasts: C1-C12 (RESEARCH_DESIGN.md §6) built from the runs' per-item eval records."""
 
 import json
+import os
 from pathlib import Path
 
 import numpy as np
@@ -36,7 +37,7 @@ def test_a_paired_contrast_pairs_items_by_key_not_by_file_order(tmp_path):
         write(tmp_path, "ref", s, "test_id_unseen", mixed([1, 1, 0], [1]))
         write(tmp_path, "bpe_num", s, "test_id_unseen", list(reversed(mixed([1, 0, 0], [0]))))
     c1 = C.build("C1", C.Records(tmp_path), S)
-    assert [sorted(g[0].tolist()) for g in c1] == [[0.0, 0.0, 1.0]] * 3     # F-int only: i1 differs
+    assert [sorted(v.tolist()) for v in c1[0].per_seed] == [[0.0, 0.0, 1.0]] * 3     # F-int only: i1 differs
     assert estimate(c1) == pytest.approx(1 / 3)
     c2 = C.build("C2", C.Records(tmp_path), S)
     assert estimate(c2) == pytest.approx(1.0)                                 # F-mat: m0 1 vs 0
@@ -95,7 +96,7 @@ def test_c12_matches_block_and_test_by_template_over_refs_five_seeds(tmp_path):
         write(tmp_path, "ref", s, "block", block)
         write(tmp_path, "ref", s, "test_id_unseen", test)
     c12 = C.build("C12", C.Records(tmp_path), S)
-    assert len(c12) == 5
+    assert len(c12) == 4 and all(len(g.per_seed) == 5 for g in c12)   # 2 templates x (block, test); 5 seeds
     assert estimate(c12) == pytest.approx(-0.25)
     assert estimate(C.build_exploratory("E-C12-pooled", C.Records(tmp_path), S)) == pytest.approx(2 / 3 - 3 / 4)
 
@@ -135,7 +136,7 @@ def test_the_negative_control_keeps_only_items_whose_numbers_tokenize_identicall
         write(tmp_path, "bpe_num", s, "test_id_unseen", [rec("a", 0, div_in=False, div_out=False),
                                                          rec("b", 0, div_in=True, div_out=False)])
     seeds = C.build_exploratory("E-negctl", C.Records(tmp_path), S)
-    assert [g[0].tolist() for g in seeds] == [[1.0]] * 3
+    assert [v.tolist() for v in seeds[0].per_seed] == [[1.0]] * 3
 
 
 def test_c9_is_split_by_the_number_of_computational_hint_steps(tmp_path):
@@ -171,3 +172,56 @@ def test_analyze_applies_the_decision_rule_and_holm_over_the_whole_family(tmp_pa
     assert c1["p_holm"] == pytest.approx(min(1.0, 11 * c1["p"]))
     assert c2["delta"] == 0 and c2["verdict"] == "equivalent" and c2["as_predicted"] is None   # identical outputs
     assert out["contrasts"]["C4"]["status"] == "pending" and out["complete"] is False
+
+
+def test_a_run_being_re_evaluated_is_pending(tmp_path):
+    """Code review: a re-evaluation rewrites the split files while the old eval.json is still there."""
+    for s in range(3):
+        write(tmp_path, "ref", s, "test_id_unseen", mixed([1], []))
+        write(tmp_path, "bpe_num", s, "test_id_unseen", mixed([1], []))
+    run = tmp_path / C.exp_id("bpe_num", 2, C.N_FULL, S)
+    later = (run / "eval.json").stat().st_mtime + 10
+    os.utime(run / "eval" / "test_id_unseen.jsonl", (later, later))
+    with pytest.raises(C.Pending):
+        C.build("C1", C.Records(tmp_path), S)
+    (run / "eval" / "test_id_unseen.jsonl").write_text('{"key": "i0", "corr', encoding="utf-8")   # mid-write
+    os.utime(run / "eval.json", (later + 10, later + 10))
+    with pytest.raises(C.Pending):
+        C.build("C1", C.Records(tmp_path), S)
+
+
+def _two_arms(tmp_path, a_int, b_int, a_mat, b_mat):
+    for s in range(3):
+        write(tmp_path, "ref", s, "test_id_unseen", mixed(a_int, a_mat))
+        write(tmp_path, "bpe_num", s, "test_id_unseen", mixed(b_int, b_mat))
+
+
+def test_a_significant_c2_effect_below_zero_is_flagged_opposite_to_prediction(tmp_path):
+    """Code review: a negative C2 contradicts both H1b (> 0) and H1b' (within +-SESOI)."""
+    _two_arms(tmp_path, [1] * 50, [1] * 50, [0] * 300 + [1] * 100, [1] * 400)
+    c2 = C.analyze(tmp_path, S, sesoi=0.02, n_boot=300)["contrasts"]["C2"]
+    assert c2["verdict"] == "effect" and c2["delta"] < 0 and c2["as_predicted"] is False
+    assert 0 < c2["p_tost"] <= 1 and "ci90_nested" in c2 and "verdict_with_bootstrap_p" in c2
+
+
+def test_c12_can_conclude_a_difference_with_its_own_p(tmp_path):
+    """Code review: C12 is outside the Holm family but has its own bootstrap test (§7.2), so a decisive gap is an
+    effect (supporting H4a'), not 'inconclusive'."""
+    block = [rec(f"b{i}", 0) for i in range(100)]
+    test = [rec(f"t{i}", 1) for i in range(100)]
+    for s in range(5):
+        write(tmp_path, "ref", s, "block", block)
+        write(tmp_path, "ref", s, "test_id_unseen", test)
+    c12 = C.analyze(tmp_path, S, sesoi=0.02, n_boot=300)["contrasts"]["C12"]
+    assert c12["delta"] == -1.0 and c12["p"] == pytest.approx(2 / 301) and c12["verdict"] == "effect"
+    assert "p_holm" not in c12 and c12["as_predicted"] is None
+
+
+def test_learned_minus_rope_on_ood_is_reported_as_exploratory(tmp_path):
+    """Code review: §6 lists 'learned - rope on OOD' among the exploratory analyses."""
+    for s in range(3):
+        for arm, c in (("learned", 1), ("ref", 0)):
+            write(tmp_path, arm, s, "ood_longer", [rec("x", c)])
+            write(tmp_path, arm, s, "ood_same", [rec("y", 1 - c)])
+    assert estimate(C.build_exploratory("E-learned-rope-ood_longer", C.Records(tmp_path), S)) == 1.0
+    assert estimate(C.build_exploratory("E-learned-rope-ood_same", C.Records(tmp_path), S)) == -1.0

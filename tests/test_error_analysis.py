@@ -28,8 +28,8 @@ def ea(tmp_path, monkeypatch):
 def run(ea, arm, seed, split, records, n=128_000):
     d = ea.RUNS / f"{arm}-s{seed}-n{n}-st{S}"
     (d / "eval").mkdir(parents=True, exist_ok=True)
-    (d / "eval.json").write_text("{}", encoding="utf-8")
     (d / "eval" / f"{split}.jsonl").write_text("".join(json.dumps(r) + "\n" for r in records), encoding="utf-8")
+    (d / "eval.json").write_text("{}", encoding="utf-8")   # written last, as eval_run does
 
 
 def r(error, template="arith_integer", family="F-int", key="k", pred=None):
@@ -72,3 +72,12 @@ def test_main_writes_the_error_tables(ea):
     ea.main()
     md = (ea.ART / "error_tables.md").read_text(encoding="utf-8")
     assert "## Error mix: test_id_unseen" in md and "| ref | 128,000 | 0 | 3 |" in md and "mat_mul" in md
+
+
+def test_a_run_being_re_evaluated_is_left_out(ea):
+    import os
+    run(ea, "ref", 0, "test_id_unseen", [r("correct")])
+    d = ea.RUNS / f"ref-s0-n128000-st{S}"
+    later = (d / "eval.json").stat().st_mtime + 10
+    os.utime(d / "eval" / "test_id_unseen.jsonl", (later, later))
+    assert ea.records(f"ref-s0-n128000-st{S}", "test_id_unseen") is None

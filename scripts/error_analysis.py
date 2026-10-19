@@ -33,11 +33,16 @@ FAMILIES = ("F-int", "F-frac", "F-mat", "F-calc")
 
 
 def records(exp: str, split: str) -> list[dict] | None:
+    """All fields of a finished eval's records; None while the run is unfinished or being re-evaluated (the same
+    rule as mathgen.stats.contrasts.Records)."""
     run = RUNS / exp
-    path = run / "eval" / f"{split}.jsonl"
-    if not ((run / "eval.json").exists() and path.exists()):
+    done, path = run / "eval.json", run / "eval" / f"{split}.jsonl"
+    if not (done.exists() and path.exists()) or path.stat().st_mtime > done.stat().st_mtime:
         return None
-    return [json.loads(l) for l in path.read_text(encoding="utf-8").splitlines()]
+    try:
+        return [json.loads(l) for l in path.read_text(encoding="utf-8").splitlines()]
+    except json.JSONDecodeError:
+        return None
 
 
 def error_mix(runs: list[list[dict]]) -> dict:
