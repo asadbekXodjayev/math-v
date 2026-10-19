@@ -356,3 +356,10 @@ On approval: mark SESOI = 2.00 pp as frozen in `decisions.md` Part C, then run.
   - Fixed test-first and committed in the main tree (49dd9d7, clean) before attempt 2 started at ~01:36:55. Attempt 2 re-evaluated the finished model with the fixed oracle: **char-s0 primary 90.0%**. Logged as I-013.
   - No earlier score can change.
   - **Fuzz check:** 360,000 mutated or random answers over all 9 answer types, no raise. With the pre-fix parser, the same fuzzer finds 2,013 crashes in 40,000 matrix cases. Kept as a test (8ea3b5e, analysis branch).
+- **C-tok complete (03:10).**
+  - char seeds 0–2: 90.0%, 91.1%, 91.6% (seed mean 90.9%).
+  - **C4 (H2, T-digit − T-char) = +1.45 pp** (+3.03, +0.26, +1.05), 90% CI [+0.17, +2.83] → **inconclusive**: |Δ| < SESOI, and the CI is not inside ±SESOI. TOST p = 0.24.
+  - **DV-004 on real data:** for C4 the registered CMH gives p = 1.3·10⁻⁵, but the crossed-bootstrap p is 0.056 (Holm upper bound 0.5). Treating the same items in different seeds as independent pairs overstates the evidence here by orders of magnitude. The verdict is "inconclusive" either way.
+  - Seed means: T-bpe-num 98.5% > T-digit 92.0% (5 seeds) ≈ T-char 90.9%.
+  - Block: 65.1% / 39.4% / 34.7%. OOD-longer: 3.8% / 0.3% / 0.1%.
+- C-dec started at 03:10 (dec_db-s0).
