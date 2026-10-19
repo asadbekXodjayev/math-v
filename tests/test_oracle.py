@@ -146,3 +146,27 @@ def test_leading_zeros_in_a_matrix_vector_or_roots_answer_never_crash_the_oracle
     'int' type does) but json.loads rejected it and the whole eval crashed. Integers are now read as the 'int' type
     reads them: int('05') == 5."""
     assert math_correct(pred, truth, atype) is expected
+
+
+def test_the_oracle_never_raises_on_malformed_model_output():
+    """Fuzz: mutated gold answers and random strings over the characters answers use, for every answer type. A
+    raise here aborts a whole run's eval and, after three attempts, the core grid (char-s0, 2026-10-20). With the
+    pre-fix integer-JSON parser this finds ~2,000 crashes in 40,000 matrix cases."""
+    import random
+    golds = {"int": ["17", "-4"], "rational": ["3/4", "-7/2", "5"], "decimal": ["0.7071", "45.0"],
+             "surd": ["2sqrt(3)", "5"], "vector": ["[3, -4]"], "matrix": ["[[17, 49], [6, 28]]"], "roots": ["[-2, 3]"],
+             "poly": ["6x^2 + 2x + 1", "4x"], "antiderivative": ["x^3 + C", "2x^2 + 3x + C"]}
+    alphabet = list("0123456789-+/*^.,[]() xC=") + ["sqrt(", "x^", " + C", "[[", "]]", "00", "-0", "05", "1e5", "inf",
+                                                  "nan", "²", "½", "١"]
+    rng = random.Random(0)
+    for atype, gs in golds.items():
+        for i in range(3_000):
+            g = rng.choice(gs)
+            if i % 2:
+                s = list(g)
+                for _ in range(rng.randint(1, 3)):
+                    s.insert(rng.randrange(len(s) + 1), rng.choice(alphabet))
+                pred = "".join(s)
+            else:
+                pred = "".join(rng.choice(alphabet) for _ in range(rng.randint(0, 14)))
+            assert math_correct(pred, g, atype) in (True, False)
