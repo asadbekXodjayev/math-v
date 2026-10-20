@@ -1,6 +1,6 @@
 # MathGen — Pilot Report (Milestone 6)
 
-**Status: G3 approved (2026-10-19).** P0–P4 are complete. P1 (legacy reproduction, provenance only) completed on its third attempt. Its forced-prefix scoring must be rerun after a bug fix (§6). P1 was not an input to any G3 decision.
+**Status: G3 approved (2026-10-19). All pilots are complete.** P1 (legacy reproduction, provenance only) completed on its third attempt and was rescored after a forced-prefix bug fix (§6). P1 was not an input to any G3 decision.
 
 All tables are generated from the run directories and pilot artifacts by `scripts/pilot_report.py` into `research/artifacts/pilot_tables.md`. This file adds the narrative and the decisions G3 needs. Numbers quoted here come from those artifacts; where they disagree, the artifact is right.
 
@@ -85,7 +85,9 @@ The legacy 34M pipeline is retrained from the `legacy-repro` worktree (seeding a
 - **Forced-prefix scoring on data v1 is invalid as first run, and is withheld.**
   - It gave 0.0% on every template of both splits. Investigation showed a tokenization-boundary bug in `scripts/baseline_a.py`. The forced prefix ended at `"hints": [`. The legacy BPE learned `["` as one token, merged further with the first hint's characters, so the forced tokens were not a prefix of any training encoding. That held for all 4,861 scored items, against 0 with the fix.
   - Fixed test-first: the prefix now ends at the space after `"hints":`, which is token-exact for every item (`tests/test_baseline_a.py`). Output files are stamped with the prefix version, and `pilot_report.py` withholds the scores of unstamped files.
-  - **Rescoring is pending.** It needs the GPU, which the core grid is using: run `scripts/baseline_a.py --run runs/p1-legacy-repro-s0` when the grid is idle.
+  - **Rescored** 2026-10-20 06:33, after the core grid stopped: **test-ID-unseen 84.4%** (2,256/2,672), **OOD-longer 0.6%** (13/2,189).
+    - Per template on test-ID-unseen, the range is 41.5% (mat_det) to 100%.
+    - Not comparable to the study's arms: the legacy pipeline saw most in-range instances in training (audit F5), under a different task and data distribution.
 
 ---
 
@@ -109,7 +111,7 @@ Each was fixed test-first. None of them affected a reported number. The P1 attem
 | 003dd9d (I-010) | The cost projection read eval time from file timestamps | Re-evaluation on relaunch inflated the G3 projection (a test reproduced 300 min of eval per run instead of 1) |
 | 58084fa | P1 treated ≥ 10 lines of the legacy train log as a finished run, but the legacy `--fresh` run appends to that log | Two stopped attempts (e.g. 6 + 5 epochs) would have skipped training and scored an unfinished model as Baseline A |
 | 72caf6c | Children inherited a cp1251 stdout when `pilots.py` was redirected to a log | P1 crashed after legacy epoch 1 (attempt 1; nothing was written) |
-| (study/m9-analysis) | The Baseline A forced prefix ended at `"hints": [`, which is not a token prefix of the legacy training encoding (the BPE learned `["` as one token) | Baseline A scored 0.0% on every item (P1 attempt 3). The scores were withheld before being reported, and rescoring is pending |
+| e9ea283 | The Baseline A forced prefix ended at `"hints": [`, which is not a token prefix of the legacy training encoding (the BPE learned `["` as one token) | Baseline A scored 0.0% on every item (P1 attempt 3). The scores were withheld before being reported, and the rescore gave 84.4% |
 | 47f3f17 | Follow-ups from code review: a half-written last log line crashed the P1 check; archive names could collide; P1 did not check that `best.pt` is the best logged epoch (legacy logs an epoch before saving `best.pt`) | A crash on relaunch, or Baseline A scored with an older checkpoint after a stop in a ~1 s window |
 
 ## 9. Limitations that come from the pilots

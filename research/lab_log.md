@@ -373,3 +373,5 @@ On approval: mark SESOI = 2.00 pp as frozen in `decisions.md` Part C, then run.
     | input bpe-merged | B-in/D-out 91.5% | T-bpe-num 98.5% |
 
   - Descriptively, the T-bpe-num advantage over T-digit sits almost entirely on the output side. That is Baeumel et al.'s locus with the opposite sign. Not interpreted further here (G4).
+- **06:32: the grid stopped as designed.** `learned-s0` finished at 90.8%; `learned-s1` would have ended after 07:00. **13 of 36 core runs are done** (C-tok 6, C-dec 6, C-arch 1); 23 remain from `learned-s1`. No run was lost. The one failure (the char-s0 eval) was fixed in place.
+- **06:33: Baseline A rescored** with the token-exact prefix: test-ID-unseen **84.4%**, OOD-longer **0.6%** (provenance only). The pilots are complete.

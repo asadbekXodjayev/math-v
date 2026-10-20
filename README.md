@@ -148,7 +148,7 @@ Hardware for every run: RTX 3050 Laptop GPU (4 GB VRAM), 7.6 GB system RAM, torc
 | **P2** | step budget S | **S = 27,500 steps.** Val accuracy was still rising at 30K, so arms are compared at a fixed compute budget, not at convergence |
 | **P3** | learning rate per arm | 5e-4 for REF, char, bpe_num and none; 1e-3 for learned and gelu. Four arms chose the lowest grid value; this is kept as pre-registered and reported as a limitation |
 | **P4** | seed variance and SESOI | Seed SD on the primary endpoint 0.84 pp, so **SESOI = max(2 pp, 2 × 0.84) = 2.00 pp**. The "cut arms" gate was not triggered |
-| **P1** | legacy reproduction (Baseline A) | **Reproduced** (attempt 3): val loss 0.1315 vs. 0.1331 originally; legacy self-consistency 249/300 = 83.0% vs. 238/300. The forced-prefix scoring on data v1 had a tokenization bug; it is fixed and must be rerun. P1 is provenance only and feeds no decision |
+| **P1** | legacy reproduction (Baseline A) | **Reproduced** (attempt 3): val loss 0.1315 vs. 0.1331 originally; legacy self-consistency 249/300 = 83.0% vs. 238/300. After a fix to its forced prefix, scoring on data v1 gives 84.4% on test-ID-unseen and 0.6% on OOD-longer; that is not comparable to the arms, because the legacy model saw most in-range instances. P1 is provenance only and feeds no decision |
 
 **REF over 5 seeds at S = 27,500.** This is a *descriptive* pilot observation of one arm, not a tested result:
 

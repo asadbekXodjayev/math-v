@@ -41,7 +41,12 @@
 - Legacy self-consistency eval (`src/eval_accuracy.py`, [GEN] task, legacy verifier): model 249/300 = 83.0%; generator control 300/300 = 100.0%. For reference, the original legacy final run (M1 audit): val loss 0.1331, self-consistency 238/300 = 79.3%.
 - `best.pt` (val loss 0.1315) is the best logged epoch: yes.
 
-Forced-prefix scores **withheld**: this file was scored with the old forced prefix, which is not a token prefix of the legacy training encoding (0.0% on every item). To rescore, run `scripts/baseline_a.py --run runs/p1-legacy-repro-s0`.
+Forced-prefix scoring of `best.pt` on data v1 (`scripts/baseline_a.py`). These numbers are not comparable to the study's arms: the legacy pipeline saw most ID instances in training, under a different task and data distribution.
+
+| split | n | math-correct |
+|---|---:|---:|
+| test_id_unseen | 2,672 | 84.4% |
+| ood_longer | 2,189 | 0.6% |
 
 ## P2: step budget
 
