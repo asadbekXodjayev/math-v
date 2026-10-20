@@ -363,3 +363,13 @@ On approval: mark SESOI = 2.00 pp as frozen in `decisions.md` Part C, then run.
   - Seed means: T-bpe-num 98.5% > T-digit 92.0% (5 seeds) ≈ T-char 90.9%.
   - Block: 65.1% / 39.4% / 34.7%. OOD-longer: 3.8% / 0.3% / 0.1%.
 - C-dec started at 03:10 (dec_db-s0).
+- **C-dec complete (06:06).** dec_db (D-in/B-out) seeds 0–2: 97.6%, 97.9%, 97.3%. dec_bd (B-in/D-out): 91.0%, 92.2%, 91.2%.
+  - **C3 (H1c, B-in/D-out − D-in/B-out) = −6.13 pp** (−6.59, −5.73, −6.06), 95% CI [−7.17, −5.11], CMH p = 2.7e-78, crossed-bootstrap p at its bound → **effect, opposite to prediction**. It is an effect under every robustness variant.
+  - The four tokenization arms line up by **output** tokenization:
+
+    | | output digit-split | output bpe-merged |
+    |---|---|---|
+    | input digit-split | T-digit 92.0% | D-in/B-out 97.6% |
+    | input bpe-merged | B-in/D-out 91.5% | T-bpe-num 98.5% |
+
+  - Descriptively, the T-bpe-num advantage over T-digit sits almost entirely on the output side. That is Baeumel et al.'s locus with the opposite sign. Not interpreted further here (G4).
