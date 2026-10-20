@@ -375,3 +375,42 @@ On approval: mark SESOI = 2.00 pp as frozen in `decisions.md` Part C, then run.
   - Descriptively, the T-bpe-num advantage over T-digit sits almost entirely on the output side. That is Baeumel et al.'s locus with the opposite sign. Not interpreted further here (G4).
 - **06:32: the grid stopped as designed.** `learned-s0` finished at 90.8%; `learned-s1` would have ended after 07:00. **13 of 36 core runs are done** (C-tok 6, C-dec 6, C-arch 1); 23 remain from `learned-s1`. No run was lost. The one failure (the char-s0 eval) was fixed in place.
 - **06:33: Baseline A rescored** with the token-exact prefix: test-ID-unseen **84.4%**, OOD-longer **0.6%** (provenance only). The pilots are complete.
+- **Wrap-up (06:35–06:45).**
+  - Merged `study/m9-analysis` into `study/m7-core` (fast-forward; HEAD 3127a09 before this entry).
+  - Full suite on the merged branch: **395 passed, 11 skipped** (75 s), plus `tests/test_figures.py` 5/5 in `.venv-fig`.
+  - Removed the worktree's two junctions (`runs`, `data/eval`) without touching their targets (44 run entries and 5 eval files, before and after), so removing the worktree can never reach real data.
+  - The pre-fix Baseline A file is kept as evidence at `runs/p1-legacy-repro-s0/baseline_a_INVALID-old-prefix_2026-10-19.json`.
+  - Current outputs regenerated in the main tree and left uncommitted, because the grid is partial: `research/artifacts/{contrasts.json, analysis_tables.md, error_tables.md}`, `results/contrasts.csv`, `paper/figures/*`.
+
+### Morning summary (2026-10-20), for the user
+
+**Done overnight:**
+- G3 recorded.
+- P1 reproduced. Baseline A rescored after a bug fix: 84.4% test-ID-unseen (provenance only).
+- Core-grid orchestrator built and running: 13 of 36 core runs (C-tok, C-dec, `learned-s0`).
+- M9 analysis code test-first, high-effort review, frozen as `analysis-v1`. M8 error taxonomy. M9 figures. M10 paper skeleton.
+- Two live bugs found and fixed test-first (the Baseline A prefix; an oracle crash). The oracle is now fuzz-tested.
+
+**Results so far** (pre-G4; not interpreted):
+
+| # | Δ (pp) | Verdict |
+|---|---|---|
+| C1 | −14.1 | **effect, opposite to prediction** |
+| C2 | −2.0 | inconclusive |
+| C3 | −6.1 | **effect, opposite to prediction** (output side) |
+| C4 | +1.5 | inconclusive |
+| C12 | −56.2 | effect, supports H4a′ |
+
+- Negative control −2.9 pp, **not ≈ 0**: a possible confound beyond number tokenization.
+- Seed means: T-bpe-num 98.5%, D-in/B-out 97.6%, T-digit 92.0%, B-in/D-out 91.5%, T-char 90.9%, learned-PE 90.8% (1 seed).
+
+**Decisions for you:**
+1. **DV-004:** the crossed bootstrap replaces the nested one as primary. It is more conservative, and the nested CI is still reported. Keep, or revert? On C4, the registered CMH gives p = 1.3·10⁻⁵ while the crossed bootstrap gives 0.056.
+2. **I-012 (10):** C12's effect criterion uses its own p. Settled after C12 was computed; it changes nothing here.
+3. **I-013:** the oracle reads integers in matrix, vector and roots answers with `int()`. No recorded score changes.
+4. **The C1/C3 reversal and the nonzero negative control:** interpret at G4. Do you want an exploratory follow-up after the grid? It would need its own approval.
+
+**To resume the grid** (~23 runs, ≈ 12 h including the 10% margin; AC power; from a separate console):
+`cmd /c ".venv\Scripts\python.exe -B scripts\core_grid.py --stop-by 07:00 >> runs\logs\core_grid.log 2>&1"`
+
+**Cleanup:** `git worktree remove .worktrees/analysis` is now safe (no junctions left). `.venv-fig` is gitignored.
