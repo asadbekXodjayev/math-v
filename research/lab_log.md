@@ -414,3 +414,51 @@ On approval: mark SESOI = 2.00 pp as frozen in `decisions.md` Part C, then run.
 `cmd /c ".venv\Scripts\python.exe -B scripts\core_grid.py --stop-by 07:00 >> runs\logs\core_grid.log 2>&1"`
 
 **Cleanup:** `git worktree remove .worktrees/analysis` is now safe (no junctions left). `.venv-fig` is gitignored.
+
+## 2026-10-22/23 — Grid resumed: C-arch, C-af and C-data N=2K (written 2026-12-12 from `runs/logs/core_grid.log`)
+
+This session was not logged at the time. Everything below comes from the grid log and the run directories.
+
+- Resumed at 22:59 with 13 of 36 runs done. 14 runs finished, about 28–32 min each, no failed attempt:
+  - learned seeds 1–2: 91.7%, 90.5% (seed 0 was 90.8% on 10-20).
+  - none seeds 0–2: 88.9%, 88.3%, 91.6%.
+  - gelu seeds 0–2: 90.3%, 89.3%, 91.3%.
+  - answer_first seeds 0–2: 82.2%, 82.3%, 81.9%.
+  - ref N=2,000 seeds 0–2: 41.7%, 41.7%, 41.6%.
+- `ref-s0-n8000` started at 05:50 and the log ends there, with no stop message and no traceback. The cause is unknown (sleep, power or a closed console). Its checkpoint at step 15,000 survived.
+- State after this session: 27 of 36 done. Left: ref N=8K and N=32K (seeds 0–2), bpe_num N=8K (seeds 0–2).
+
+## 2026-12-11/12 — Core grid complete (36/36); all twelve contrasts computed (before G4)
+
+- Relaunched 2026-12-11 21:22 from a detached console: `core_grid.py --stop-by 09:00`, AC power, Chrome closed for RAM.
+- **Provenance:** all nine runs record commit a2cea8b, `git_dirty: False`, torch 2.11.0+cu128 on the RTX 3050 Laptop GPU.
+- `ref-s0-n8000` **resumed from its step-15,000 checkpoint** (`train_stats.json`: `resumed_from_step: 15000`; 822 s this session, 1,777 s in total). Its score sits with the uninterrupted seeds (60.4% vs 60.4% and 58.6%). Flag for G4 as the only resumed run in the grid.
+- Results, all first attempts, no traceback:
+  - ref N=8K: 60.4%, 60.4%, 58.6%.
+  - ref N=32K: 79.3%, 83.6%, 81.8%.
+  - bpe_num N=8K: 53.9%, 54.4%, 54.9%.
+- **01:51: core grid complete.**
+- Regenerated in the main tree and left uncommitted:
+  - `scripts/analyze.py` → `research/artifacts/{contrasts.json, analysis_tables.md}` and `results/contrasts.csv`.
+  - `scripts/error_analysis.py` → `error_tables.md`.
+  - `scripts/figures.py` (`.venv-fig`) → `paper/figures/*`, 7 figures, png + svg.
+  - The 27-run versions are backed up outside the repo.
+- C1–C4 and C12 are unchanged from 10-20. The newly computed contrasts (Holm over C1–C11):
+
+  | # | contrast | Δ (pp) [per seed] | 90% CI | verdict |
+  |---|---|---|---|---|
+  | C5 | rope − learned | +1.37 [+2.28, −0.34, +2.17] | [+0.00, +2.69] | inconclusive |
+  | C6 | rope − none | +2.78 [+4.19, +3.11, +1.05] | [+1.30, +4.25] | effect (as predicted) |
+  | C7 | none − rope, OOD-longer | +1.13 [+0.69, +1.78, +0.91] | [+0.59, +1.74] | inconclusive |
+  | C8 | swiglu − gelu | +2.06 [+2.73, +2.10, +1.35] | [+1.14, +2.97] | effect |
+  | C9 | hints-first − answer-first | +10.23 [+10.89, +9.09, +10.70] | [+8.94, +11.46] | effect (as predicted) |
+  | C10 | memorization gap, N=2K minus N=128K | +50.96 | [+49.34, +52.55] | effect (as predicted) |
+  | C11 | (T-digit − T-bpe-num) at 8K minus at 128K | +11.54 [+12.31, +12.91, +9.39] | [+9.58, +13.37] | effect |
+
+- Every verdict is the same under the DV-004 variants: crossed-bootstrap p, and the nested CI.
+- **For G4 (descriptive, not interpreted):**
+  - **C11 is a sign flip with N.** At N=8K, T-digit leads T-bpe-num by about +5.4 pp (59.8% vs 54.4%). At N=128K it trails by about −6.1 pp (92.4% vs 98.5%, seeds 0–2). This bears directly on the C1 reversal question from 10-20.
+  - **C8's Δ (+2.06) is only just above the SESOI (2.00).** TOST p = 0.54.
+  - **C9's gap is larger on templates with ≥ 2 hint steps:** +13.7 vs +7.7 pp, exploratory.
+  - **The H5 learning curve (REF)** goes 41.7 → 59.8 → 81.6 → 92.4%. The gain per doubling of N is +9.0, +10.9 and +5.4 pp.
+- Nothing committed or pushed. `study/m7-core` is still local only (GitHub has `main` and `legacy-repro`).
